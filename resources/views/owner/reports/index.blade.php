@@ -65,7 +65,7 @@
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-    <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden flex flex-col">
         <div class="px-6 py-4 border-b border-stone-100">
             <h3 class="font-bold text-espresso-900">Ringkasan Harian</h3>
         </div>
@@ -94,7 +94,7 @@
             </table>
         </div>
         @if($dailySummary->total() > 0)
-            <div class="px-6 py-4 border-t border-espresso-100 bg-espresso-50/40">
+    <div class="mt-auto px-6 py-5 border-t border-espresso-100 bg-espresso-50/40">
                 {{ $dailySummary->links() }}
             </div>
         @endif
