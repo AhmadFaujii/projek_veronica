@@ -40,36 +40,49 @@
                     <th class="px-6 py-3">Menu</th>
                     <th class="px-6 py-3">Kategori</th>
                     <th class="px-6 py-3 text-right">Harga</th>
+                    <th class="px-6 py-3 text-center">Stok</th>
                     <th class="px-6 py-3 text-center">Status</th>
                     <th class="px-6 py-3 text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-stone-100">
                 @forelse($menus as $menu)
-                    <tr class="hover:bg-stone-50/70">
+                    @php $isOutOfStock = (int) $menu->stock <= 0; @endphp
+                    <tr class="transition {{ $isOutOfStock ? 'bg-stone-100/80 text-stone-400' : 'hover:bg-stone-50/70' }}">
                         <td class="px-6 py-3.5">
                             @if($menu->image_url)
-                                <img src="{{ $menu->image_url }}" alt="{{ $menu->name }}" class="w-12 h-12 rounded-xl object-cover border border-stone-200">
+                                <img src="{{ $menu->image_url }}" alt="{{ $menu->name }}" class="w-12 h-12 rounded-xl object-cover border border-stone-200 {{ $isOutOfStock ? 'grayscale opacity-60' : '' }}">
                             @else
                                 <div class="w-12 h-12 rounded-xl bg-stone-100 border border-stone-200 flex items-center justify-center text-stone-400 text-xs">No Img</div>
                             @endif
                         </td>
                         <td class="px-6 py-3.5">
-                            <p class="font-semibold text-espresso-900">{{ $menu->name }}</p>
+                            <p class="font-semibold {{ $isOutOfStock ? 'text-stone-500' : 'text-espresso-900' }}">{{ $menu->name }}</p>
                             @if($menu->description)
                                 <p class="text-xs text-stone-500 mt-0.5">{{ $menu->description }}</p>
                             @endif
                         </td>
                         <td class="px-6 py-3.5 text-stone-600">{{ $menu->category->name ?? '-' }}</td>
-                        <td class="px-6 py-3.5 text-right font-bold text-espresso-900">Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
+                        <td class="px-6 py-3.5 text-right font-bold {{ $isOutOfStock ? 'text-stone-500' : 'text-espresso-900' }}">Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
+                        <td class="px-6 py-3.5 text-center">
+                            @if($isOutOfStock)
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">Habis (0)</span>
+                            @elseif($menu->stock <= 5)
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Sisa {{ $menu->stock }}</span>
+                            @else
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-espresso-100 text-espresso-800">{{ $menu->stock }}</span>
+                            @endif
+                        </td>
                         <td class="px-6 py-3.5 text-center">
                             @if($menu->is_available)
                                 <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Tersedia</span>
                             @else
-                               <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-600">Nonaktif</span>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-600">Nonaktif</span>
                             @endif
                         </td>
-                        <td class="px-6 py-3.5 text-right space-x-2">
+                        <td class="px-6 py-3.5 text-right space-x-2 whitespace-nowrap">
+                            <button type="button" onclick='openRestockModal(@json($menu))'
+                                    class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">+ Stok</button>
                             <button type="button" onclick='openEditMenu(@json($menu))'
                                     class="text-xs font-semibold text-caramel-600 hover:underline">Edit</button>
                             <form method="POST" action="{{ route('owner.menus.destroy', $menu) }}" class="inline"
@@ -82,7 +95,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-6 py-8 text-center text-stone-400">Belum ada data menu.</td>
+                        <td colspan="7" class="px-6 py-8 text-center text-stone-400">Belum ada data menu.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -116,6 +129,11 @@
                 <label class="block text-sm font-semibold text-stone-700 mb-1">Harga (Rp)</label>
                 <input type="text" name="price" inputmode="numeric" autocomplete="off" required placeholder="25.000"
                        oninput="formatPriceInput(this)"
+                       class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-semibold tabular-nums">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1">Stok Awal</label>
+                <input type="number" name="stock" min="0" required value="20" placeholder="20"
                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-semibold tabular-nums">
             </div>
             <div>
@@ -168,6 +186,11 @@
                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-semibold tabular-nums">
             </div>
             <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1">Stok</label>
+                <input id="edit_menu_stock" type="number" name="stock" min="0" required
+                       class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-semibold tabular-nums">
+            </div>
+            <div>
                 <label class="block text-sm font-semibold text-stone-700 mb-1">Deskripsi</label>
                 <textarea id="edit_menu_desc" name="description" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm"></textarea>
             </div>
@@ -187,10 +210,52 @@
         </form>
     </div>
 </div>
+<!-- Modal Restok / Tambah Stok -->
+<div id="restockModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h3 class="font-bold text-lg text-espresso-900">Tambah Stok (Restok)</h3>
+                <p id="restockMenuName" class="text-xs text-stone-500 mt-0.5">-</p>
+            </div>
+            <button type="button" onclick="document.getElementById('restockModal').classList.add('hidden')" class="text-stone-400 hover:text-stone-600 text-xl">&times;</button>
+        </div>
+        <form id="restockForm" method="POST" class="space-y-4">
+            @csrf
+            <div class="rounded-xl bg-espresso-50 border border-espresso-200 px-4 py-2.5 flex items-center justify-between text-sm">
+                <span class="text-stone-600 font-medium">Stok Saat Ini</span>
+                <span id="restockCurrentStock" class="font-extrabold text-espresso-900">0</span>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1">Jumlah Tambahan Stok</label>
+                <input id="restockAmount" type="number" name="amount" min="1" max="99999" required value="10"
+                       class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-bold tabular-nums">
+                <div class="flex gap-1.5 mt-2">
+                    <button type="button" onclick="document.getElementById('restockAmount').value = 5" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700">+5</button>
+                    <button type="button" onclick="document.getElementById('restockAmount').value = 10" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700">+10</button>
+                    <button type="button" onclick="document.getElementById('restockAmount').value = 20" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700">+20</button>
+                    <button type="button" onclick="document.getElementById('restockAmount').value = 50" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700">+50</button>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="document.getElementById('restockModal').classList.add('hidden')"
+                        class="px-4 py-2 rounded-xl border border-stone-300 text-sm font-semibold text-stone-600">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Simpan Stok</button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
 <script>
+    function openRestockModal(menu) {
+        document.getElementById('restockForm').action = "{{ url('/owner/menus') }}/" + menu.id + "/restock";
+        document.getElementById('restockMenuName').textContent = menu.name;
+        document.getElementById('restockCurrentStock').textContent = parseInt(menu.stock ?? 0, 10);
+        document.getElementById('restockAmount').value = 10;
+        document.getElementById('restockModal').classList.remove('hidden');
+    }
     function formatPriceNumber(val) {
         const digits = String(val ?? '').replace(/\D/g, '');
         return digits ? Number(digits).toLocaleString('id-ID') : '';
@@ -220,6 +285,7 @@
         document.getElementById('edit_menu_category').value = menu.category_id;
         document.getElementById('edit_menu_name').value = menu.name;
         document.getElementById('edit_menu_price').value = formatPriceNumber(parseInt(menu.price, 10));
+        document.getElementById('edit_menu_stock').value = parseInt(menu.stock ?? 0, 10);
         document.getElementById('edit_menu_desc').value = menu.description ?? '';
         document.getElementById('edit_menu_available').checked = Boolean(menu.is_available);
         document.getElementById('editMenuModal').classList.remove('hidden');

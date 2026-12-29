@@ -40,6 +40,7 @@ class MenuController extends Controller
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:120'],
             'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['required', 'integer', 'min:0', 'max:99999'],
             'description' => ['nullable', 'string', 'max:500'],
             'image' => ['nullable', 'image', 'max:2048'],
             'is_available' => ['nullable', 'boolean'],
@@ -48,6 +49,9 @@ class MenuController extends Controller
             'name.required' => 'Nama menu wajib diisi.',
             'price.required' => 'Harga menu wajib diisi.',
             'price.min' => 'Harga tidak boleh negatif.',
+            'stock.required' => 'Stok menu wajib diisi.',
+            'stock.integer' => 'Stok harus berupa angka bulat.',
+            'stock.min' => 'Stok tidak boleh negatif.',
             'image.image' => 'File foto menu harus berupa gambar.',
             'image.max' => 'Ukuran foto menu maksimal 2MB.',
         ]);
@@ -74,6 +78,7 @@ class MenuController extends Controller
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:120'],
             'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['required', 'integer', 'min:0', 'max:99999'],
             'description' => ['nullable', 'string', 'max:500'],
             'image' => ['nullable', 'image', 'max:2048'],
             'is_available' => ['nullable', 'boolean'],
@@ -105,6 +110,21 @@ class MenuController extends Controller
         $file->move($directory, $filename);
 
         return 'images/menus/'.$filename;
+    }
+
+    public function restock(Request $request, Menu $menu): RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount' => ['required', 'integer', 'min:1', 'max:99999'],
+        ], [
+            'amount.required' => 'Jumlah tambahan stok wajib diisi.',
+            'amount.integer' => 'Jumlah tambahan stok harus berupa angka bulat.',
+            'amount.min' => 'Jumlah tambahan stok minimal 1.',
+        ]);
+
+        $menu->increment('stock', (int) $validated['amount']);
+
+        return back()->with('success', "Stok {$menu->name} berhasil ditambah sebanyak {$validated['amount']}.");
     }
 
     public function destroy(Menu $menu): RedirectResponse

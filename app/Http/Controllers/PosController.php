@@ -43,47 +43,64 @@ class PosController extends Controller
         ]);
 
         $menuIds = collect($validated['items'])->pluck('menu_id')->unique();
-        $menus = Menu::whereIn('id', $menuIds)->where('is_available', true)->get()->keyBy('id');
 
-        $lineItems = [];
-        $totalAmount = 0;
+        $result = DB::transaction(function () use ($request, $validated, $menuIds) {
+            $menus = Menu::whereIn('id', $menuIds)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
-        foreach ($validated['items'] as $item) {
-            $menu = $menus->get($item['menu_id']);
-            if (! $menu) {
-                return response()->json([
-                    'message' => 'Salah satu menu tidak ditemukan atau sedang tidak tersedia.',
-                ], 422);
+            $lineItems = [];
+            $totalAmount = 0;
+
+            foreach ($validated['items'] as $item) {
+                $menu = $menus->get($item['menu_id']);
+                if (! $menu || ! $menu->is_available) {
+                    return [
+                        'error' => 'Salah satu menu tidak ditemukan atau sedang tidak tersedia.',
+                    ];
+                }
+
+                $qty = (int) $item['quantity'];
+                if ($menu->stock <= 0) {
+                    return [
+                        'error' => "Stok menu {$menu->name} sedang habis.",
+                    ];
+                }
+
+                if ($qty > $menu->stock) {
+                    return [
+                        'error' => "Stok menu {$menu->name} tidak mencukupi (sisa stok: {$menu->stock}).",
+                    ];
+                }
+
+                $unitPrice = (float) $menu->price;
+                $subtotal = $unitPrice * $qty;
+                $totalAmount += $subtotal;
+
+                $lineItems[] = [
+                    'menu' => $menu,
+                    'menu_id' => $menu->id,
+                    'menu_name' => $menu->name,
+                    'unit_price' => $unitPrice,
+                    'quantity' => $qty,
+                    'subtotal' => $subtotal,
+                ];
             }
 
-            $qty = (int) $item['quantity'];
-            $unitPrice = (float) $menu->price;
-            $subtotal = $unitPrice * $qty;
-            $totalAmount += $subtotal;
+            $paidAmount = (float) $validated['paid_amount'];
+            if ($validated['payment_method'] !== 'cash') {
+                $paidAmount = $totalAmount;
+            }
 
-            $lineItems[] = [
-                'menu_id' => $menu->id,
-                'menu_name' => $menu->name,
-                'unit_price' => $unitPrice,
-                'quantity' => $qty,
-                'subtotal' => $subtotal,
-            ];
-        }
+            if ($paidAmount < $totalAmount) {
+                return [
+                    'error' => 'Nominal pembayaran kurang dari total belanja.',
+                ];
+            }
 
-        $paidAmount = (float) $validated['paid_amount'];
-        if ($validated['payment_method'] !== 'cash') {
-            $paidAmount = $totalAmount;
-        }
+            $changeAmount = $paidAmount - $totalAmount;
 
-        if ($paidAmount < $totalAmount) {
-            return response()->json([
-                'message' => 'Nominal pembayaran kurang dari total belanja.',
-            ], 422);
-        }
-
-        $changeAmount = $paidAmount - $totalAmount;
-
-        $transaction = DB::transaction(function () use ($request, $validated, $lineItems, $totalAmount, $paidAmount, $changeAmount) {
             $datePrefix = 'VRC-'.now()->format('Ymd').'-';
             $lastInvoice = Transaction::where('invoice_number', 'like', $datePrefix.'%')
                 ->lockForUpdate()
@@ -113,10 +130,20 @@ class PosController extends Controller
                     'quantity' => $line['quantity'],
                     'subtotal' => $line['subtotal'],
                 ]);
+
+                $line['menu']->decrement('stock', $line['quantity']);
             }
 
-            return $trx;
+            return ['transaction' => $trx];
         });
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'message' => $result['error'],
+            ], 422);
+        }
+
+        $transaction = $result['transaction'];
 
         return response()->json([
             'success' => true,

@@ -78,20 +78,23 @@
         <!-- Menu Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4" id="menuGrid">
             @forelse($menus as $menu)
+                @php $isOutOfStock = (int) $menu->stock <= 0; @endphp
                 <button type="button"
                         id="menu-card-{{ $menu->id }}"
                         data-id="{{ $menu->id }}"
                         data-name="{{ $menu->name }}"
                         data-price="{{ (int) $menu->price }}"
+                        data-stock="{{ (int) $menu->stock }}"
                         data-category="{{ $menu->category_id }}"
                         data-image="{{ $menu->image_url ?? '' }}"
-                        onclick="addToCart({{ $menu->id }}, @js($menu->name), {{ (int) $menu->price }}, @js($menu->image_url ?? ''))"
-                        class="menu-card text-left bg-white hover:border-caramel-500 hover:shadow-xl hover:shadow-espresso-900/10 hover:-translate-y-0.5 active:scale-[0.98] border border-espresso-200/80 rounded-2xl overflow-hidden shadow-xs transition-all duration-200 group flex flex-col justify-between">
+                        @if($isOutOfStock) disabled @endif
+                        onclick="addToCart({{ $menu->id }}, @js($menu->name), {{ (int) $menu->price }}, @js($menu->image_url ?? ''), {{ (int) $menu->stock }})"
+                        class="menu-card text-left rounded-2xl overflow-hidden shadow-xs transition-all duration-200 group flex flex-col justify-between border {{ $isOutOfStock ? 'bg-stone-100 border-stone-200 opacity-65 grayscale cursor-not-allowed' : 'bg-white hover:border-caramel-500 hover:shadow-xl hover:shadow-espresso-900/10 hover:-translate-y-0.5 active:scale-[0.98] border-espresso-200/80' }}">
                     <div>
                         <div class="relative h-40 w-full bg-espresso-100 overflow-hidden">
                             @if($menu->image_url)
                                 <img src="{{ $menu->image_url }}" alt="{{ $menu->name }}"
-                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-500" loading="lazy">
+                                     class="w-full h-full object-cover {{ $isOutOfStock ? '' : 'group-hover:scale-105' }} transition duration-500" loading="lazy">
                             @else
                                 <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-espresso-900 to-espresso-700 text-caramel-300 text-xs font-semibold">
                                     VeroniCafè
@@ -101,23 +104,40 @@
                             <span class="absolute top-2.5 left-2.5 inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-xs backdrop-blur-xs {{ ($menu->category->name ?? '') === 'Food' ? 'bg-caramel-400 text-espresso-950' : 'bg-espresso-950/85 text-caramel-300 border border-white/15' }}">
                                 {{ $menu->category->name ?? 'Menu' }}
                             </span>
+                            @if($isOutOfStock)
+                                <div class="absolute inset-0 bg-stone-900/45 flex items-center justify-center">
+                                    <span class="px-3.5 py-1 rounded-full bg-stone-800/90 text-white text-xs font-extrabold uppercase tracking-wider border border-white/25 shadow">
+                                        Habis
+                                    </span>
+                                </div>
+                            @else
+                                <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold shadow-xs {{ $menu->stock <= 5 ? 'bg-amber-500 text-white' : 'bg-white/90 text-espresso-900' }}">
+                                    Stok: {{ $menu->stock }}
+                                </span>
+                            @endif
                             <span id="badge-{{ $menu->id }}"
                                   class="hidden absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold shadow-md ring-2 ring-white">
                                 0x
                             </span>
                         </div>
                         <div class="p-3.5 pb-0">
-                            <h4 class="font-bold text-espresso-900 group-hover:text-caramel-600 transition leading-snug line-clamp-1">{{ $menu->name }}</h4>
+                            <h4 class="font-bold {{ $isOutOfStock ? 'text-stone-500' : 'text-espresso-900 group-hover:text-caramel-600' }} transition leading-snug line-clamp-1">{{ $menu->name }}</h4>
                             @if($menu->description)
                                 <p class="mt-1 text-xs text-stone-500 line-clamp-2 leading-relaxed">{{ $menu->description }}</p>
                             @endif
                         </div>
                     </div>
-                    <div class="p-3.5 pt-3 mt-3 border-t border-espresso-100 flex items-center justify-between">
-                        <span class="font-extrabold text-espresso-900 tabular-nums">Rp {{ number_format($menu->price, 0, ',', '.') }}</span>
-                        <span class="text-xs font-bold text-espresso-900 bg-espresso-100 group-hover:bg-caramel-400 group-hover:text-espresso-950 px-3 py-1.5 rounded-xl transition-colors">
-                            + Tambah
-                        </span>
+                    <div class="p-3.5 pt-3 mt-3 border-t {{ $isOutOfStock ? 'border-stone-200' : 'border-espresso-100' }} flex items-center justify-between">
+                        <span class="font-extrabold {{ $isOutOfStock ? 'text-stone-500' : 'text-espresso-900' }} tabular-nums">Rp {{ number_format($menu->price, 0, ',', '.') }}</span>
+                        @if($isOutOfStock)
+                            <span class="text-xs font-bold text-stone-500 bg-stone-200 px-3 py-1.5 rounded-xl">
+                                Stok Habis
+                            </span>
+                        @else
+                            <span class="text-xs font-bold text-espresso-900 bg-espresso-100 group-hover:bg-caramel-400 group-hover:text-espresso-950 px-3 py-1.5 rounded-xl transition-colors">
+                                + Tambah
+                            </span>
+                        @endif
                     </div>
                 </button>
             @empty
@@ -417,12 +437,20 @@
         });
     }
 
-    function addToCart(id, name, price, image = '') {
+    function addToCart(id, name, price, image = '', stock = 0) {
+        if (stock <= 0) {
+            showToast('Stok ' + name + ' sedang habis');
+            return;
+        }
         const existing = cart.find(item => item.menu_id === id);
         if (existing) {
+            if (existing.quantity >= existing.stock) {
+                showToast('Stok ' + name + ' maksimal ' + existing.stock);
+                return;
+            }
             existing.quantity += 1;
         } else {
-            cart.push({ menu_id: id, name, price, image, quantity: 1 });
+            cart.push({ menu_id: id, name, price, image, stock, quantity: 1 });
         }
         renderCart();
         showToast('+1 ' + name);
@@ -431,11 +459,16 @@
     function updateQty(id, delta) {
         const item = cart.find(i => i.menu_id === id);
         if (!item) return;
-        item.quantity += delta;
-        if (item.quantity <= 0) {
+        const nextQty = item.quantity + delta;
+        if (nextQty <= 0) {
             removeFromCart(id);
             return;
         }
+        if (nextQty > item.stock) {
+            showToast('Stok ' + item.name + ' maksimal ' + item.stock);
+            return;
+        }
+        item.quantity = nextQty;
         renderCart();
     }
 
@@ -447,7 +480,12 @@
         }
         const item = cart.find(i => i.menu_id === id);
         if (item) {
-            item.quantity = qty;
+            if (qty > item.stock) {
+                item.quantity = item.stock;
+                showToast('Stok ' + item.name + ' maksimal ' + item.stock);
+            } else {
+                item.quantity = qty;
+            }
             renderCart();
         }
     }
@@ -516,9 +554,9 @@
                 </div>
                 <div class="flex items-center gap-1">
                     <button type="button" onclick="updateQty(${item.menu_id}, -1)" class="w-7 h-7 rounded-lg bg-espresso-100 hover:bg-espresso-200 text-espresso-900 font-bold text-sm transition">-</button>
-                    <input type="number" min="1" value="${item.quantity}" onchange="setQty(${item.menu_id}, this.value)"
+                    <input type="number" min="1" max="${item.stock}" value="${item.quantity}" onchange="setQty(${item.menu_id}, this.value)"
                            class="w-10 text-center py-1 border border-espresso-200 rounded-lg text-xs font-bold text-espresso-900 tabular-nums">
-                    <button type="button" onclick="updateQty(${item.menu_id}, 1)" class="w-7 h-7 rounded-lg bg-espresso-100 hover:bg-espresso-200 text-espresso-900 font-bold text-sm transition">+</button>
+                    <button type="button" onclick="updateQty(${item.menu_id}, 1)" ${item.quantity >= item.stock ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-espresso-100 hover:bg-espresso-200 disabled:opacity-40 disabled:cursor-not-allowed text-espresso-900 font-bold text-sm transition">+</button>
                     <button type="button" onclick="removeFromCart(${item.menu_id})" title="Hapus item" class="ml-1 w-6 h-6 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 text-sm font-bold transition">&times;</button>
                 </div>
             </div>

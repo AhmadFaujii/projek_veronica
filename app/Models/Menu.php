@@ -12,6 +12,7 @@ class Menu extends Model
         'category_id',
         'name',
         'price',
+        'stock',
         'description',
         'image',
         'is_available',
@@ -30,6 +31,7 @@ class Menu extends Model
     {
         return [
             'price' => 'decimal:0',
+            'stock' => 'integer',
             'is_available' => 'boolean',
         ];
     }
