@@ -1,3 +1,11 @@
+Anggota Kelompok :
+1.Ahmad Fauzi Ramadhan (D1A250001)
+2.Reva Celia Agustin (D1A250023)
+3.Nopi Lestari (D1A250020)
+4.Zahira Almadina Fatma (D1A250019)
+5.Guntur Prabowo (D1A2500022)
+6.Irham Rizki (D1A250027)
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
