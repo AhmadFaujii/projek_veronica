@@ -66,7 +66,7 @@
                             @if($menu->is_available)
                                 <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Tersedia</span>
                             @else
-                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-600">Nonaktif</span>
+                               <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-600">Nonaktif</span>
                             @endif
                         </td>
                         <td class="px-6 py-3.5 text-right space-x-2">
