@@ -7,6 +7,7 @@ use App\Http\Controllers\Owner\CategoryController;
 use App\Http\Controllers\Owner\MenuController;
 use App\Http\Controllers\Owner\ReportController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\StockController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,10 +31,13 @@ Route::middleware(['auth', 'role'])->group(function () {
     Route::get('/transactions/{transaction}', [TransactionController::class, 'show'])->name('transactions.show');
     Route::get('/transactions/{transaction}/receipt', [TransactionController::class, 'receipt'])->name('transactions.receipt');
 
-    // Kasir Only (POS)
+    // Kasir Only (POS & Kelola Stok)
     Route::middleware('role:kasir')->group(function () {
         Route::get('/pos', [PosController::class, 'index'])->name('pos.index');
         Route::post('/pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
+
+        Route::get('/stocks', [StockController::class, 'index'])->name('stocks.index');
+        Route::post('/stocks/{menu}', [StockController::class, 'adjust'])->name('stocks.adjust');
     });
 
     // Owner Only
