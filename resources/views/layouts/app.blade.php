@@ -7,6 +7,7 @@
     <title>@yield('title', 'VeroniCafè POS')</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo-veronicafe.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -233,6 +234,34 @@
             sidebar.classList.add('-translate-x-full');
             backdrop.classList.add('hidden');
         }
+    }
+
+    // Shared VeroniCafè Chart.js theme & helpers
+    window.vcFormatRupiah = function (value) {
+        return 'Rp ' + Math.round(Number(value) || 0).toLocaleString('id-ID');
+    };
+    window.vcShortRupiah = function (value) {
+        const n = Number(value) || 0;
+        if (n >= 1000000) return 'Rp ' + (n / 1000000).toFixed(n % 1000000 === 0 ? 0 : 1).replace('.', ',') + ' jt';
+        if (n >= 1000) return 'Rp ' + Math.round(n / 1000) + ' rb';
+        return 'Rp ' + n;
+    };
+    if (window.Chart) {
+        Chart.defaults.font.family = '"Plus Jakarta Sans", sans-serif';
+        Chart.defaults.color = '#6B5548';
+        Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(25, 12, 7, 0.94)';
+        Chart.defaults.plugins.tooltip.titleColor = '#F5CD6B';
+        Chart.defaults.plugins.tooltip.bodyColor = '#FAF6F0';
+        Chart.defaults.plugins.tooltip.borderColor = 'rgba(217, 155, 38, 0.4)';
+        Chart.defaults.plugins.tooltip.borderWidth = 1;
+        Chart.defaults.plugins.tooltip.padding = 12;
+        Chart.defaults.plugins.tooltip.cornerRadius = 12;
+        Chart.defaults.plugins.tooltip.displayColors = true;
+        Chart.defaults.plugins.tooltip.boxPadding = 6;
+        Chart.defaults.plugins.tooltip.titleFont = { family: '"Plus Jakarta Sans", sans-serif', size: 12, weight: '700' };
+        Chart.defaults.plugins.tooltip.bodyFont = { family: '"Plus Jakarta Sans", sans-serif', size: 12, weight: '600' };
+        Chart.defaults.elements.arc.borderWidth = 2;
+        Chart.defaults.elements.arc.borderColor = '#FFFFFF';
     }
 </script>
 @stack('scripts')

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\User;
+use Carbon\Carbon;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -83,6 +85,87 @@ class ReportController extends Controller
             ->latest()
             ->get();
 
+        // Data grafik harian berurutan (mengisi hari tanpa transaksi agar grafik mulus)
+        $dailyAsc = (clone $baseQuery)
+            ->select(
+                DB::raw('DATE(created_at) as trx_date'),
+                DB::raw('COUNT(*) as trx_count'),
+                DB::raw('SUM(total_amount) as total_revenue')
+            )
+            ->groupBy('trx_date')
+            ->orderBy('trx_date')
+            ->get()
+            ->keyBy('trx_date');
+
+        $chartLabels = [];
+        $chartFullDates = [];
+        $chartRevenues = [];
+        $chartCounts = [];
+        $startCarbon = Carbon::parse($startDate)->startOfDay();
+        $endCarbon = Carbon::parse($endDate)->startOfDay();
+        if ($startCarbon->lte($endCarbon) && $startCarbon->diffInDays($endCarbon) <= 92) {
+            foreach (CarbonPeriod::create($startCarbon, $endCarbon) as $date) {
+                $key = $date->toDateString();
+                $row = $dailyAsc->get($key);
+                $chartLabels[] = $date->translatedFormat('d M');
+                $chartFullDates[] = $date->translatedFormat('l, d F Y');
+                $chartRevenues[] = (float) ($row->total_revenue ?? 0);
+                $chartCounts[] = (int) ($row->trx_count ?? 0);
+            }
+        } else {
+            foreach ($dailyAsc as $key => $row) {
+                $d = Carbon::parse($key);
+                $chartLabels[] = $d->translatedFormat('d M');
+                $chartFullDates[] = $d->translatedFormat('l, d F Y');
+                $chartRevenues[] = (float) $row->total_revenue;
+                $chartCounts[] = (int) $row->trx_count;
+            }
+        }
+
+        $chartDaily = [
+            'labels' => $chartLabels,
+            'fullDates' => $chartFullDates,
+            'revenue' => $chartRevenues,
+            'counts' => $chartCounts,
+        ];
+
+        $chartPayments = [
+            'labels' => ['Tunai (Cash)', 'QRIS'],
+            'totals' => [
+                (float) ($paymentBreakdown->get('cash')->total ?? 0),
+                (float) ($paymentBreakdown->get('qris')->total ?? 0),
+            ],
+            'counts' => [
+                (int) ($paymentBreakdown->get('cash')->trx_count ?? 0),
+                (int) ($paymentBreakdown->get('qris')->trx_count ?? 0),
+            ],
+        ];
+
+        $chartTopMenus = [
+            'labels' => $topMenus->pluck('menu_name')->values()->all(),
+            'qty' => $topMenus->pluck('total_qty')->map(fn ($v) => (int) $v)->values()->all(),
+            'sales' => $topMenus->pluck('total_sales')->map(fn ($v) => (float) $v)->values()->all(),
+        ];
+
+        $cashierBreakdown = Transaction::whereDate('transactions.created_at', '>=', $startDate)
+            ->whereDate('transactions.created_at', '<=', $endDate)
+            ->when($cashierId, fn ($q) => $q->where('transactions.user_id', $cashierId))
+            ->join('users', 'transactions.user_id', '=', 'users.id')
+            ->select(
+                'users.name',
+                DB::raw('COUNT(transactions.id) as trx_count'),
+                DB::raw('SUM(transactions.total_amount) as total_revenue')
+            )
+            ->groupBy('users.id', 'users.name')
+            ->orderByDesc('total_revenue')
+            ->get();
+
+        $chartCashiers = [
+            'labels' => $cashierBreakdown->pluck('name')->values()->all(),
+            'revenue' => $cashierBreakdown->pluck('total_revenue')->map(fn ($v) => (float) $v)->values()->all(),
+            'counts' => $cashierBreakdown->pluck('trx_count')->map(fn ($v) => (int) $v)->values()->all(),
+        ];
+
         return compact(
             'startDate',
             'endDate',
@@ -95,7 +178,11 @@ class ReportController extends Controller
             'paymentBreakdown',
             'dailySummary',
             'topMenus',
-            'transactions'
+            'transactions',
+            'chartDaily',
+            'chartPayments',
+            'chartTopMenus',
+            'chartCashiers'
         );
     }
 }

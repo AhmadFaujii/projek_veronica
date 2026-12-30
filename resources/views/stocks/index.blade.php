@@ -14,6 +14,58 @@
     </a>
 </div>
 
+<!-- Ringkasan Visual Stok Interaktif -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+    <div class="bg-white rounded-3xl border border-espresso-200/80 shadow-xs overflow-hidden flex flex-col">
+        <div class="px-6 py-4 border-b border-espresso-100 bg-espresso-50/50">
+            <h3 class="font-serif font-bold text-lg text-espresso-900">Status Stok Menu</h3>
+            <p class="text-xs text-stone-500 mt-0.5">Klik grafik untuk filter otomatis</p>
+        </div>
+        <div class="p-6 flex-1 flex flex-col justify-between gap-4">
+            <div class="relative h-44">
+                <canvas id="stockStatusChart" class="cursor-pointer"></canvas>
+                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Total</span>
+                    <span class="text-2xl font-extrabold text-espresso-900 tabular-nums">{{ $stockStats['total'] }}</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+                <a href="{{ route('stocks.index') }}" class="rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/70 py-2 px-1 transition">
+                    <p class="font-extrabold text-emerald-700 text-sm tabular-nums">{{ $stockStats['safe'] }}</p>
+                    <p class="text-emerald-700/80 font-semibold">Aman</p>
+                </a>
+                <a href="{{ route('stocks.index', ['status' => 'low']) }}" class="rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/70 py-2 px-1 transition">
+                    <p class="font-extrabold text-amber-700 text-sm tabular-nums">{{ $stockStats['low'] }}</p>
+                    <p class="text-amber-700/80 font-semibold">Menipis</p>
+                </a>
+                <a href="{{ route('stocks.index', ['status' => 'empty']) }}" class="rounded-xl bg-red-50 hover:bg-red-100 border border-red-200/70 py-2 px-1 transition">
+                    <p class="font-extrabold text-red-700 text-sm tabular-nums">{{ $stockStats['empty'] }}</p>
+                    <p class="text-red-700/80 font-semibold">Habis</p>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="lg:col-span-2 bg-white rounded-3xl border border-espresso-200/80 shadow-xs overflow-hidden flex flex-col">
+        <div class="px-6 py-4 border-b border-espresso-100 bg-espresso-50/50 flex items-center justify-between">
+            <div>
+                <h3 class="font-serif font-bold text-lg text-espresso-900">8 Menu dengan Stok Terendah</h3>
+                <p class="text-xs text-stone-500 mt-0.5">Klik batang grafik untuk mencari menu tersebut</p>
+            </div>
+            <div class="hidden sm:flex items-center gap-3 text-[11px] font-bold">
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>Habis</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>1–5</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>&gt;5</span>
+            </div>
+        </div>
+        <div class="p-6 flex-1">
+            <div class="relative h-60">
+                <canvas id="lowestStockBarChart" class="cursor-pointer"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Filter -->
 <form method="GET" action="{{ route('stocks.index') }}" class="bg-white rounded-2xl border border-espresso-200/80 p-4 mb-6 flex flex-col sm:flex-row gap-3 shadow-xs">
     <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama menu..."
@@ -186,5 +238,102 @@
     function closeAdjustModal() {
         document.getElementById('adjustStockModal').classList.add('hidden');
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!window.Chart) return;
+
+        const stats = @json($stockStats);
+        const lowest = @json($lowestStockChart);
+        const baseUrl = "{{ route('stocks.index') }}";
+
+        const vals = [stats.safe, stats.low, stats.empty];
+        const sum = vals.reduce((a, b) => a + b, 0);
+        const statusRoutes = [baseUrl, baseUrl + '?status=low', baseUrl + '?status=empty'];
+
+        new Chart(document.getElementById('stockStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Aman (>5)', 'Menipis (1-5)', 'Habis (0)'],
+                datasets: [{
+                    data: sum > 0 ? vals : [1],
+                    backgroundColor: sum > 0 ? ['#10B981', '#F59E0B', '#EF4444'] : ['#EFE7DC'],
+                    hoverOffset: 8,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '68%',
+                onClick: (_, elements) => {
+                    if (elements.length > 0 && sum > 0) {
+                        window.location.href = statusRoutes[elements[0].index];
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        enabled: sum > 0,
+                        callbacks: {
+                            label: (c) => {
+                                const v = vals[c.dataIndex];
+                                const pct = sum > 0 ? Math.round((v / sum) * 100) : 0;
+                                return ' ' + c.label + ': ' + v + ' menu (' + pct + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        if (lowest.labels.length > 0) {
+            const shorten = (s) => s.length > 22 ? s.slice(0, 21) + '…' : s;
+            new Chart(document.getElementById('lowestStockBarChart'), {
+                type: 'bar',
+                data: {
+                    labels: lowest.labels.map(shorten),
+                    datasets: [{
+                        label: 'Sisa Stok',
+                        data: lowest.stocks,
+                        backgroundColor: lowest.stocks.map(s => s <= 0 ? '#EF4444' : (s <= 5 ? '#F59E0B' : '#10B981')),
+                        borderRadius: 8,
+                        borderSkipped: false,
+                        maxBarThickness: 24,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (_, elements) => {
+                        if (elements.length > 0) {
+                            const menuName = lowest.labels[elements[0].index];
+                            window.location.href = baseUrl + '?search=' + encodeURIComponent(menuName);
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => lowest.labels[items[0].dataIndex],
+                                label: (c) => ' Sisa stok: ' + c.raw + ' pcs (klik untuk cari)'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            border: { display: false },
+                            grid: { color: '#F3EAE0' },
+                            ticks: { font: { size: 11, weight: '600' }, precision: 0 }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11, weight: '600' } }
+                        }
+                    }
+                }
+            });
+        }
+    });
 </script>
 @endpush

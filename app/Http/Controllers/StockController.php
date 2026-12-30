@@ -32,7 +32,24 @@ class StockController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('stocks.index', compact('menus', 'categories'));
+        $stockStats = [
+            'safe' => Menu::where('stock', '>', 5)->count(),
+            'low' => Menu::where('stock', '>', 0)->where('stock', '<=', 5)->count(),
+            'empty' => Menu::where('stock', '<=', 0)->count(),
+            'total' => Menu::count(),
+        ];
+
+        $lowestStockMenus = Menu::orderBy('stock')
+            ->orderBy('name')
+            ->take(8)
+            ->get(['name', 'stock']);
+
+        $lowestStockChart = [
+            'labels' => $lowestStockMenus->pluck('name')->values()->all(),
+            'stocks' => $lowestStockMenus->pluck('stock')->map(fn ($v) => (int) $v)->values()->all(),
+        ];
+
+        return view('stocks.index', compact('menus', 'categories', 'stockStats', 'lowestStockChart'));
     }
 
     public function adjust(Request $request, Menu $menu): RedirectResponse
