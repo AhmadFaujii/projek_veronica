@@ -74,10 +74,14 @@
                             @endif
                         </td>
                         <td class="px-6 py-3.5 text-center">
-                            @if($menu->is_available)
-                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Tersedia</span>
-                            @else
+                            @if(! $menu->is_available)
                                 <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-600">Nonaktif</span>
+                            @elseif($isOutOfStock)
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Tidak Tersedia</span>
+                            @elseif($menu->stock <= 5)
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Menipis</span>
+                            @else
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Tersedia</span>
                             @endif
                         </td>
                         <td class="px-6 py-3.5 text-right space-x-2 whitespace-nowrap">
