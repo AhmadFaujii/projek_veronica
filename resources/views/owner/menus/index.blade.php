@@ -62,26 +62,26 @@
                                 <p class="text-xs text-stone-500 mt-0.5">{{ $menu->description }}</p>
                             @endif
                         </td>
-                        <td class="px-6 py-3.5 text-stone-600">{{ $menu->category->name ?? '-' }}</td>
-                        <td class="px-6 py-3.5 text-right font-bold {{ $isOutOfStock ? 'text-stone-500' : 'text-espresso-900' }}">Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
-                        <td class="px-6 py-3.5 text-center">
+                        <td class="px-6 py-3.5 text-stone-600 whitespace-nowrap">{{ $menu->category->name ?? '-' }}</td>
+                        <td class="px-6 py-3.5 text-right font-bold whitespace-nowrap {{ $isOutOfStock ? 'text-stone-500' : 'text-espresso-900' }}">Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
+                        <td class="px-6 py-3.5 text-center whitespace-nowrap">
                             @if($isOutOfStock)
-                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">Habis (0)</span>
+                                <span class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">Habis (0)</span>
                             @elseif($menu->stock <= 5)
-                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Sisa {{ $menu->stock }}</span>
+                                <span class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Sisa {{ $menu->stock }}</span>
                             @else
-                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-espresso-100 text-espresso-800">{{ $menu->stock }}</span>
+                                <span class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-espresso-100 text-espresso-800">{{ $menu->stock }}</span>
                             @endif
                         </td>
-                        <td class="px-6 py-3.5 text-center">
+                        <td class="px-6 py-3.5 text-center whitespace-nowrap">
                             @if(! $menu->is_available)
-                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-600">Nonaktif</span>
+                                <span class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-600">Nonaktif</span>
                             @elseif($isOutOfStock)
-                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Tidak Tersedia</span>
+                                <span class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Tidak Tersedia</span>
                             @elseif($menu->stock <= 5)
-                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Menipis</span>
+                                <span class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Menipis</span>
                             @else
-                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Tersedia</span>
+                                <span class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Tersedia</span>
                             @endif
                         </td>
                         <td class="px-6 py-3.5 text-right space-x-2 whitespace-nowrap">
